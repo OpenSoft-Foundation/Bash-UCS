@@ -1,0 +1,2 @@
+#!/bin/sh
+exec "${REALGCC:-gcc}" "$@" -specs "/home/ecjonas/Projects/UCS/bash-ucs/build/musl/lib/musl-gcc.specs"

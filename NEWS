@@ -1,0 +1,10 @@
+Bash-ucs Release Notes
+======================
+
+Version 0.1.0 (2026-12-24)
+
+- Initial release: GNU Bash 5.2 port for UCS x86_64 kernel
+- Static ELF linked above 4 GiB using musl toolchain
+- Non-PIE link strategy to avoid PC-relative relocation issues
+- Embedded into UCS disk images for boot-time access
+- Host-side smoke tests for ELF placement, builtins, pipes, subshells

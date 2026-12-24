@@ -1,0 +1,9 @@
+Bash-ucs ChangeLog
+==================
+
+2026-12-24 EliCJonas <ecjonas12@duck.com>
+
+- Initial release: GNU Bash 5.2 port for UCS x86_64 kernel
+- Static ELF linked above 4 GiB using musl toolchain
+- Non-PIE link strategy to avoid PC-relative relocation issues
+- Host-side smoke tests added
