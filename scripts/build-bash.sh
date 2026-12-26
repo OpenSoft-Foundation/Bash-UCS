@@ -54,6 +54,7 @@ export CC_FOR_BUILD="${CC_FOR_BUILD:-gcc}"
 export CFLAGS="-std=gnu17 -O2 -fPIC -Wno-implicit-function-declaration"
 export CFLAGS_FOR_BUILD="-std=gnu17 -O2 -g"
 export LDFLAGS="-static -no-pie"
+export LDFLAGS_FOR_BUILD=""
 
 (
     cd "$SRC"
