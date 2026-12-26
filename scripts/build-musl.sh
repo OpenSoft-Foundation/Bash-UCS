@@ -32,7 +32,8 @@ tar -xzf "$TARBALL" -C "$BUILD/src"
 (
     cd "$SRC"
     export CC="${CROSS_COMPILE}gcc"
-    export CFLAGS="-std=gnu17 -O2 -Wno-implicit-function-declaration -fPIC"
+    # Baseline x86-64 so the payload runs on older CPUs and qemu64.
+    export CFLAGS="-std=gnu17 -O2 -march=x86-64 -mtune=generic -Wno-implicit-function-declaration -fPIC"
     export LDFLAGS="-static -nostartfiles -rdynamic"
     ./configure --prefix="$PREFIX" --disable-shared
     make -j"${JOBS:-$(nproc 2>/dev/null || echo 2)}"

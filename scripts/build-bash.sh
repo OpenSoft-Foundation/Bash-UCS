@@ -51,7 +51,9 @@ fi
 
 export CC="$PREFIX/bin/musl-gcc"
 export CC_FOR_BUILD="${CC_FOR_BUILD:-gcc}"
-export CFLAGS="-std=gnu17 -O2 -fPIC -Wno-implicit-function-declaration"
+# Target baseline x86-64 so the payload runs on older CPUs and QEMU's
+# default qemu64 model (some distro GCC builds default to x86-64-v3).
+export CFLAGS="-std=gnu17 -O2 -march=x86-64 -mtune=generic -fPIC -Wno-implicit-function-declaration"
 export CFLAGS_FOR_BUILD="-std=gnu17 -O2 -g"
 export LDFLAGS="-static -no-pie"
 export LDFLAGS_FOR_BUILD=""
