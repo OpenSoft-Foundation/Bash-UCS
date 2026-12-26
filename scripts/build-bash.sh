@@ -40,32 +40,49 @@ fi
 
 rm -f config.status Makefile
 
+# Detect host architecture; cross-compile bash for x86_64 when needed.
+HOST_ARCH=$(uname -m)
+if [ "$HOST_ARCH" != "x86_64" ]; then
+    BUILD_TRIPLET="${HOST_ARCH}-linux-gnu"
+    CROSS_ARGS="--build=$BUILD_TRIPLET --host=x86_64-pc-linux-musl"
+else
+    CROSS_ARGS="--host=x86_64-pc-linux-musl"
+fi
+
 export CC="$PREFIX/bin/musl-gcc"
-export CFLAGS="-O2 -Wno-implicit-function-declaration"
-# configure probes must link static executables (musl's default PIE start files otherwise expect the dynamic loader).
-export LDFLAGS="-static"
+export CC_FOR_BUILD="${CC_FOR_BUILD:-gcc}"
+export CFLAGS="-std=gnu17 -O2 -fPIC -Wno-implicit-function-declaration"
+export CFLAGS_FOR_BUILD="-std=gnu17 -O2 -g"
+export LDFLAGS="-static -no-pie"
 
 (
     cd "$SRC"
-    if [ ! -f config.status ] || [ ! -f Makefile ]; then
-        ./configure \
-            --prefix=/ \
-            --without-bash-malloc \
-            --disable-nls \
-            --enable-static-link \
-            --disable-job-control \
-            --disable-progcomp \
-            --disable-net-redirections \
-            --disable-process-substitution
-    fi
+    ./configure \
+        $CROSS_ARGS \
+        --prefix=/ \
+        --without-bash-malloc \
+        --disable-nls \
+        --enable-static-link \
+        --disable-job-control \
+        --disable-progcomp \
+        --disable-net-redirections \
+        --disable-process-substitution
     make clean
-    make LDFLAGS="-nostartfiles -static -no-pie -rdynamic -L./lib/termcap -Wl,--no-relax -Wl,--build-id=none -Wl,-Ttext-segment=0x4000000000 -Wl,--defsym=_DYNAMIC=0x4000000000 /tmp/opencode/musl-x86/lib/crt1.o" bash
+    make -j"${JOBS:-$(nproc 2>/dev/null || echo 2)}" \
+        LDFLAGS="-nostartfiles -static -no-pie -rdynamic -L./lib/termcap -Wl,--no-relax -Wl,--build-id=none -Wl,-Ttext-segment=0x4000000000 -Wl,--defsym=_DYNAMIC=0x4000000000 $PREFIX/lib/crt1.o" \
+        bash
 )
 
 cp "$SRC/bash" "$OUT.tmp"
 mv "$OUT.tmp" "$OUT"
 
+# Fail loudly if the linker ever puts the image back into the low kernel
+# identity-mapped region.
 LOAD0=$(readelf -lW "$OUT" | awk '/ LOAD / {print $3; exit}')
+if [ -z "$LOAD0" ]; then
+    echo "bash-ucs: could not locate ELF LOAD segment" >&2
+    exit 1
+fi
 case "$LOAD0" in
     0x0000004000*) ;;
     *)

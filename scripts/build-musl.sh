@@ -13,7 +13,11 @@ if [ ! -f "$TARBALL" ]; then
     "$ROOT/scripts/fetch-sources.sh"
 fi
 
-# Detect host architecture; cross-compile musl for x86_64 when needed.
+if [ -x "$PREFIX/bin/musl-gcc" ] && [ -f "$PREFIX/lib/libc.a" ]; then
+    exit 0
+fi
+
+# Cross-compile musl for x86_64 target when host is not x86_64.
 HOST_ARCH=$(uname -m)
 if [ "$HOST_ARCH" != "x86_64" ]; then
     CROSS_COMPILE="x86_64-linux-gnu-"
@@ -30,29 +34,9 @@ tar -xzf "$TARBALL" -C "$BUILD/src"
     export CC="${CROSS_COMPILE}gcc"
     export CFLAGS="-std=gnu17 -O2 -Wno-implicit-function-declaration -fPIC"
     export LDFLAGS="-static -nostartfiles -rdynamic"
-    ./configure \
-        --prefix="$PREFIX" \
-        --disable-shared \
-        --without-bash-malloc \
-        --disable-nls \
-        --enable-static-link \
-        --disable-job-control \
-        --disable-progcomp \
-        --disable-net-redirections \
-        --disable-process-substitution
+    ./configure --prefix="$PREFIX" --disable-shared
     make -j"${JOBS:-$(nproc 2>/dev/null || echo 2)}"
+    make install
 )
 
-cp "$SRC/bash" "$OUT.tmp"
-mv "$OUT.tmp" "$OUT"
-
-LOAD0=$(readelf -lW "$OUT" | awk '/ LOAD / {print $3; exit}')
-case "$LOAD0" in
-    0x0000004000*) ;;
-    *)
-        echo "bash-ucs: unexpected LOAD address $LOAD0 (expected 0x4000000000)" >&2
-        exit 1
-        ;;
-esac
-
-echo "bash-ucs: built $OUT (LOAD $LOAD0)"
+echo "bash-ucs: musl toolchain installed at $PREFIX"
