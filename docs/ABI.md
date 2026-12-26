@@ -51,7 +51,10 @@ Signals/timing: `rt_sigaction`, `rt_sigprocmask`, `rt_sigreturn`,
 
 Terminal: `/dev/tty`, `/dev/console`, `/dev/null`, `/dev/zero`, and
 `/proc/self/fd/N` readlinks. `TCGETS`, `TCSETS`, `TCSETSW`, `TCSETSF`,
-`TIOCGWINSZ`, `TIOCSWINSZ`, `TIOCGPGRP`, `TIOCSPGRP`, `FIONREAD`.
+`TIOCGWINSZ` (queries the active screen size: framebuffer text grid or VGA
+80x25), `TIOCGPGRP`, `TIOCSPGRP`, `FIONREAD`. `TIOCSWINSZ` is not implemented;
+the terminal size tracks the screen and is published as `$COLUMNS`/`$LINES`
+and `stty size` in the shell.
 
 Filesystem: an embedded read-only **ramfs** provides `/bin/bash`,
 `/dev/*`, `/etc/passwd`, `/etc/group`, `/etc/profile`, `/tmp` and the

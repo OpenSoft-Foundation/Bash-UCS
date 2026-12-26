@@ -25,6 +25,13 @@
 #define BASH_UCS_MMAP_LIMIT    0x00007F0000000000ULL
 #define BASH_UCS_BRK_BASE      0x0000004100000000ULL
 
-/* User-visible terminal geometry presented by the UCS tty layer. */
+/* User-visible terminal geometry presented by the UCS tty layer.
+ *
+ * The UCS kernel implements Linux `ioctl(TIOCGWINSZ)` and returns the active
+ * terminal size in characters: the framebuffer text grid when a VBE framebuffer
+ * is active (for example 128 columns x 48 rows for 1024x768x32), otherwise the
+ * fixed VGA 80x25 text console. Bash queries this at startup via readline's
+ * `_rl_get_screen_size`; these constants are the documented fallback when the
+ * ioctl is unavailable. */
 #define BASH_UCS_TTY_COLS      80
 #define BASH_UCS_TTY_ROWS      25
