@@ -38,38 +38,34 @@ if [ -d "$ROOT/patches" ]; then
     done
 fi
 
-# Clean any old configure state to ensure a fresh configure with the right LDFLAGS
 rm -f config.status Makefile
 
 export CC="$PREFIX/bin/musl-gcc"
 export CFLAGS="-O2 -Wno-implicit-function-declaration"
-export LDFLAGS="${HIGH_LDFLAGS:-}"
+# configure probes must link static executables (musl's default PIE start files otherwise expect the dynamic loader).
+export LDFLAGS="-static"
 
 (
     cd "$SRC"
-    ./configure \
-        --prefix=/ \
-        --without-bash-malloc \
-        --disable-nls \
-        --enable-static-link \
-        --disable-job-control \
-        --disable-progcomp \
-        --disable-net-redirections \
-        --disable-process-substitution
+    if [ ! -f config.status ] || [ ! -f Makefile ]; then
+        ./configure \
+            --prefix=/ \
+            --without-bash-malloc \
+            --disable-nls \
+            --enable-static-link \
+            --disable-job-control \
+            --disable-progcomp \
+            --disable-net-redirections \
+            --disable-process-substitution
+    fi
     make clean
-    make LDFLAGS="${HIGH_LDFLAGS:-}" bash
+    make LDFLAGS="-nostartfiles -static -no-pie -rdynamic -L./lib/termcap -Wl,--no-relax -Wl,--build-id=none -Wl,-Ttext-segment=0x4000000000 -Wl,--defsym=_DYNAMIC=0x4000000000 /tmp/opencode/musl-x86/lib/crt1.o" bash
 )
 
 cp "$SRC/bash" "$OUT.tmp"
 mv "$OUT.tmp" "$OUT"
 
-# Fail loudly if the linker ever puts the image back into the low kernel
-# identity-mapped region.
 LOAD0=$(readelf -lW "$OUT" | awk '/ LOAD / {print $3; exit}')
-if [ -z "$LOAD0" ]; then
-    echo "bash-ucs: could not locate ELF LOAD segment" >&2
-    exit 1
-fi
 case "$LOAD0" in
     0x0000004000*) ;;
     *)
